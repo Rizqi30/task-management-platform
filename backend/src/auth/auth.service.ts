@@ -100,4 +100,11 @@ export class AuthService {
 
     return { accessToken, user };
   }
+
+  async listUsers(): Promise<AuthenticatedUser[]> {
+    return this.prisma.user.findMany({
+      select: USER_PUBLIC_SELECT,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 }

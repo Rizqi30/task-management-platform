@@ -1,16 +1,18 @@
+import type { Role } from '@prisma/client';
+
 export const AUTH_COOKIE_NAME = 'access_token';
 
 export interface JwtPayload {
   sub: string;
   email: string;
-  role: string;
+  role: Role;
 }
 
 export interface AuthenticatedUser {
   id: string;
   name: string;
   email: string;
-  role: string;
+  role: Role;
   createdAt: Date;
   updatedAt: Date;
 }
