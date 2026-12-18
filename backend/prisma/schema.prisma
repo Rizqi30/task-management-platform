@@ -1,0 +1,75 @@
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum Role {
+    ADMIN
+    USER
+}
+
+enum TaskStatus {
+    TODO
+    IN_PROGRESS
+    DONE
+}
+
+enum TaskPriority {
+    LOW
+    MEDIUM
+    HIGH
+}
+
+model User {
+    id        String    @id @default(uuid()) @db.Uuid
+    name      String
+    email     String    @unique
+    password  String
+    role      Role      @default(USER)
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+
+    tasks     Task[]
+    comments  Comment[]
+
+    @@map("users")
+}
+
+model Task {
+    id          String       @id @default(uuid()) @db.Uuid
+    title       String
+    description String?
+    status      TaskStatus   @default(TODO)
+    priority    TaskPriority @default(MEDIUM)
+    createdBy   String       @db.Uuid
+    createdAt   DateTime     @default(now())
+    updatedAt   DateTime     @updatedAt
+
+    creator     User         @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+    comments    Comment[]
+
+    @@index([createdBy])
+    @@index([status, priority, createdAt])
+    @@index([priority, createdAt])
+    @@map("tasks")
+}
+
+model Comment {
+    id        String   @id @default(uuid()) @db.Uuid
+    taskId    String   @db.Uuid
+    userId    String   @db.Uuid
+    content   String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+    @@index([taskId, createdAt])
+    @@index([userId])
+    @@map("comments")
+}
