@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { EventsModule } from './events/events.module';
 import { AuthModule } from './auth/auth.module';
 import { TasksModule } from './tasks/tasks.module';
+import { CommentsModule } from './comments/comments.module';
 
 @Module({
   imports: [
@@ -20,7 +21,8 @@ import { TasksModule } from './tasks/tasks.module';
     PrismaModule,
     EventsModule,
     AuthModule,
-    TasksModule
+    TasksModule,
+    CommentsModule
   ],
   controllers: [AppController],
   providers: [AppService],
