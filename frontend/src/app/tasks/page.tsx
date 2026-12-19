@@ -8,7 +8,9 @@ import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { TaskPriorityBadge, TaskStatusBadge } from '@/components/TaskBadges';
 import { TaskFormModal } from '@/components/TaskFormModal';
 import { useAuth } from '@/context/AuthContext';
+import { usePageViewTracking } from '@/hooks/usePageViewTracking';
 import { ApiError } from '@/lib/api';
+import { trackFrontendEvent } from '@/lib/events-api';
 import {
   createTask,
   deleteTask,
@@ -27,6 +29,7 @@ import type {
 
 export default function TasksPage() {
   const { user } = useAuth();
+  usePageViewTracking('/tasks');
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>({
@@ -61,6 +64,9 @@ export default function TasksPage() {
       if (next !== debouncedSearch) {
         setDebouncedSearch(next);
         setPage(1);
+        if (next.length > 0) {
+          void trackFrontendEvent('task.searched', { search: next });
+        }
       }
     }, 350);
     return () => clearTimeout(timer);
@@ -128,10 +134,31 @@ export default function TasksPage() {
     sortBy,
     sortOrder,
   ]);
-  
+
   function canManageTask(task: Task): boolean {
     if (!user) return false;
     return user.role === 'ADMIN' || user.id === task.createdBy;
+  }
+
+  function trackTaskFilterChange(next: {
+    status?: TaskStatus | '';
+    priority?: TaskPriority | '';
+    sortBy?: TaskSortField;
+    sortOrder?: SortOrder;
+  }) {
+    const payload: Record<string, string> = {
+      sortBy: next.sortBy ?? sortBy,
+      sortOrder: next.sortOrder ?? sortOrder,
+    };
+    const effectiveStatus =
+      next.status !== undefined ? next.status : statusFilter;
+    const effectivePriority =
+      next.priority !== undefined ? next.priority : priorityFilter;
+
+    if (effectiveStatus) payload.status = effectiveStatus;
+    if (effectivePriority) payload.priority = effectivePriority;
+
+    void trackFrontendEvent('task.filtered', payload);
   }
 
   async function handleCreate(payload: CreateTaskPayload) {
@@ -247,8 +274,10 @@ export default function TasksPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => {
-                  setStatusFilter(e.target.value as TaskStatus | '');
+                  const nextStatus = e.target.value as TaskStatus | '';
+                  setStatusFilter(nextStatus);
                   setPage(1);
+                  trackTaskFilterChange({ status: nextStatus });
                 }}
                 aria-label="Filter by status"
                 className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
@@ -262,8 +291,10 @@ export default function TasksPage() {
               <select
                 value={priorityFilter}
                 onChange={(e) => {
-                  setPriorityFilter(e.target.value as TaskPriority | '');
+                  const nextPriority = e.target.value as TaskPriority | '';
+                  setPriorityFilter(nextPriority);
                   setPage(1);
+                  trackTaskFilterChange({ priority: nextPriority });
                 }}
                 aria-label="Filter by priority"
                 className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
@@ -285,6 +316,7 @@ export default function TasksPage() {
                     setSortBy(field);
                     setSortOrder(order);
                     setPage(1);
+                    trackTaskFilterChange({ sortBy: field, sortOrder: order });
                   }}
                   aria-label="Sort tasks"
                   className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"

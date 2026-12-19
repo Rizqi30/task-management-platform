@@ -52,6 +52,18 @@ export function Navbar() {
             >
               Tasks
             </Link>
+            {user?.role === 'ADMIN' && (
+              <Link
+                href="/events"
+                className={
+                  pathname.startsWith('/events')
+                    ? 'font-medium text-slate-900'
+                    : 'hover:text-slate-900'
+                }
+              >
+                Event Logs
+              </Link>
+            )}
           </nav>
         </div>
 

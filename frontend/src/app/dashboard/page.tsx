@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { Navbar } from '@/components/Navbar';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { useAuth } from '@/context/AuthContext';
+import { usePageViewTracking } from '@/hooks/usePageViewTracking';
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  usePageViewTracking('/dashboard');
 
   return (
     <ProtectedRoute>
@@ -50,16 +52,24 @@ export default function DashboardPage() {
               </h2>
               <p className="mt-2 text-sm text-slate-600">
                 {user?.role === 'ADMIN'
-                  ? 'Manage all platform tasks and inspect task activity.'
+                  ? 'Manage all platform tasks and inspect MongoDB event logs.'
                   : 'Create, search, filter, and manage your own tasks.'}
               </p>
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap gap-2">
                 <Link
                   href="/tasks"
                   className="inline-flex rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
                 >
                   Open Task Board
                 </Link>
+                {user?.role === 'ADMIN' && (
+                  <Link
+                    href="/events"
+                    className="inline-flex rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    View Event Logs
+                  </Link>
+                )}
               </div>
             </div>
           </section>

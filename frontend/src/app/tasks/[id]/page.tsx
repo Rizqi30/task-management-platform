@@ -1,23 +1,27 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { DeleteConfirmModal } from '@/components/DeleteConfirmModal';
 import { Navbar } from '@/components/Navbar';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { TaskPriorityBadge, TaskStatusBadge } from '@/components/TaskBadges';
+import { TaskCommentsSection } from '@/components/TaskCommentsSection';
 import { TaskFormModal } from '@/components/TaskFormModal';
 import { useAuth } from '@/context/AuthContext';
+import { usePageViewTracking } from '@/hooks/usePageViewTracking';
 import { ApiError } from '@/lib/api';
+import { trackFrontendEvent } from '@/lib/events-api';
 import { deleteTask, getTaskById, updateTask } from '@/lib/tasks-api';
 import type { CreateTaskPayload, Task } from '@/types/task';
-import { TaskCommentsSection } from '@/components/TaskCommentsSection';
 
 function TaskDetailContent() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
+
+  usePageViewTracking(id ? `/tasks/${id}` : null);
 
   const [task, setTask] = useState<Task | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -27,6 +31,8 @@ function TaskDetailContent() {
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const trackedTaskViewRef = useRef<string | null>(null);
 
   const requestKey = user && id ? `${user.id}:${id}` : null;
   const isLoading = Boolean(requestKey) && loadedKey !== requestKey;
@@ -59,6 +65,17 @@ function TaskDetailContent() {
       active = false;
     };
   }, [requestKey, id]);
+
+  useEffect(() => {
+    if (!user || !task) return;
+    const key = `${user.id}:${task.id}`;
+    if (trackedTaskViewRef.current === key) {
+      return;
+    }
+
+    trackedTaskViewRef.current = key;
+    void trackFrontendEvent('task.viewed', { taskId: task.id });
+  }, [user, task]);
 
   const canManage =
     Boolean(user && task) &&
