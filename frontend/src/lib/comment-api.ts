@@ -37,3 +37,21 @@ export async function createTaskComment(
     body: JSON.stringify(payload),
   });
 }
+
+export async function updateTaskComment(
+  commentId: string,
+  payload: CreateCommentPayload,
+): Promise<{ comment: TaskComment }> {
+  return apiFetch<{ comment: TaskComment }>(`/comments/${commentId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteTaskComment(
+  commentId: string,
+): Promise<{ message: string }> {
+  return apiFetch<{ message: string }>(`/comments/${commentId}`, {
+    method: 'DELETE',
+  });
+}

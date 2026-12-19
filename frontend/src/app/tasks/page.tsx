@@ -211,9 +211,15 @@ export default function TasksPage() {
     setPage(1);
   }
 
+  function getTaskAccentClass(status: TaskStatus): string {
+    if (status === 'DONE') return 'border-l-4 border-l-emerald-500';
+    if (status === 'IN_PROGRESS') return 'border-l-4 border-l-blue-500';
+    return 'border-l-4 border-l-indigo-400';
+  }
+
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen">
         <Navbar />
         <main className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -231,7 +237,7 @@ export default function TasksPage() {
                 setFeedback(null);
                 setIsCreateOpen(true);
               }}
-              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+              className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700"
             >
               + New Task
             </button>
@@ -260,7 +266,7 @@ export default function TasksPage() {
           )}
 
           {/* Search, Filter & Sort Controls */}
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <section className="rounded-xl border border-indigo-100 bg-white/95 p-4 shadow-sm">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <input
                 type="search"
@@ -268,7 +274,7 @@ export default function TasksPage() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search title or description..."
                 aria-label="Search tasks"
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none lg:col-span-2"
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 lg:col-span-2"
               />
 
               <select
@@ -280,7 +286,7 @@ export default function TasksPage() {
                   trackTaskFilterChange({ status: nextStatus });
                 }}
                 aria-label="Filter by status"
-                className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               >
                 <option value="">All Statuses</option>
                 <option value="TODO">To Do</option>
@@ -297,7 +303,7 @@ export default function TasksPage() {
                   trackTaskFilterChange({ priority: nextPriority });
                 }}
                 aria-label="Filter by priority"
-                className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               >
                 <option value="">All Priorities</option>
                 <option value="LOW">Low</option>
@@ -319,7 +325,7 @@ export default function TasksPage() {
                     trackTaskFilterChange({ sortBy: field, sortOrder: order });
                   }}
                   aria-label="Sort tasks"
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                 >
                   <option value="createdAt:desc">Newest first</option>
                   <option value="createdAt:asc">Oldest first</option>
@@ -358,14 +364,14 @@ export default function TasksPage() {
               {tasks.map((task) => (
                 <article
                   key={task.id}
-                  className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300"
+                  className={`rounded-xl border border-slate-200 ${getTaskAccentClass(task.status)} bg-white/95 p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/tasks/${task.id}`}
-                          className="text-base font-semibold text-slate-900 hover:underline"
+                          className="text-base font-semibold text-slate-900 hover:text-indigo-700 hover:underline"
                         >
                           {task.title}
                         </Link>
@@ -428,7 +434,7 @@ export default function TasksPage() {
           )}
 
           {/* Pagination */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-white/95 px-4 py-3 text-sm text-slate-600 shadow-sm">
             <div className="flex items-center gap-2">
               <span>
                 Total: <strong className="text-slate-900">{meta.total}</strong>

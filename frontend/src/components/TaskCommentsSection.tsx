@@ -5,7 +5,12 @@ import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import type { CommentSortField, TaskComment } from '@/types/comment';
 import type { PaginationMeta, SortOrder } from '@/types/task';
-import { createTaskComment, getTaskComments } from '@/lib/comment-api';
+import {
+  createTaskComment,
+  deleteTaskComment,
+  getTaskComments,
+  updateTaskComment,
+} from '@/lib/comment-api';
 
 interface AuthorOption {
   id: string;
@@ -52,6 +57,12 @@ export function TaskCommentsSection({
   const [formError, setFormError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState('');
+  const [isUpdatingComment, setIsUpdatingComment] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [isDeletingComment, setIsDeletingComment] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -182,13 +193,70 @@ export function TaskCommentsSection({
     setPage(1);
   }
 
+  function canManageComment(comment: TaskComment): boolean {
+    if (!user) return false;
+    return user.role === 'ADMIN' || user.id === comment.userId;
+  }
+
+  async function handleSaveEdit(commentId: string) {
+    const trimmed = editingContent.trim();
+    if (!trimmed) {
+      setListError('Comment content cannot be empty.');
+      return;
+    }
+    if (trimmed.length > 1000) {
+      setListError('Comment cannot exceed 1000 characters.');
+      return;
+    }
+
+    setIsUpdatingComment(true);
+    setListError(null);
+    setFeedback(null);
+    try {
+      await updateTaskComment(commentId, { content: trimmed });
+      setEditingCommentId(null);
+      setEditingContent('');
+      setFeedback('Comment updated successfully.');
+      setReloadKey((prev) => prev + 1);
+    } catch (err) {
+      setListError(
+        err instanceof ApiError ? err.message : 'Failed to update comment.',
+      );
+    } finally {
+      setIsUpdatingComment(false);
+    }
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    setIsDeletingComment(true);
+    setListError(null);
+    setFeedback(null);
+    try {
+      await deleteTaskComment(commentId);
+      setConfirmDeleteId(null);
+      setFeedback('Comment deleted successfully.');
+      if (comments.length === 1 && page > 1) {
+        setPage((prev) => prev - 1);
+      } else {
+        setReloadKey((prev) => prev + 1);
+      }
+    } catch (err) {
+      setConfirmDeleteId(null);
+      setListError(
+        err instanceof ApiError ? err.message : 'Failed to delete comment.',
+      );
+    } finally {
+      setIsDeletingComment(false);
+    }
+  }
+
   const authorOptions = Object.entries(authorMap).map(([id, name]) => ({
     id,
     name,
   }));
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+    <section className="space-y-5 rounded-xl border border-indigo-100 bg-white/95 p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-900">
           Comments ({meta.total})
@@ -214,7 +282,7 @@ export function TaskCommentsSection({
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Write a progress update or note..."
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
           />
         </div>
 
@@ -240,7 +308,7 @@ export function TaskCommentsSection({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700 disabled:opacity-50"
           >
             {isSubmitting ? 'Posting...' : 'Post Comment'}
           </button>
@@ -255,7 +323,7 @@ export function TaskCommentsSection({
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Search comments..."
           aria-label="Search comments"
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+          className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
         />
 
         <select
@@ -265,7 +333,7 @@ export function TaskCommentsSection({
             setPage(1);
           }}
           aria-label="Filter comments by author"
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
         >
           <option value="">All Authors</option>
           {authorOptions.map((author) => (
@@ -287,7 +355,7 @@ export function TaskCommentsSection({
             setPage(1);
           }}
           aria-label="Sort comments"
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
         >
           <option value="createdAt:desc">Newest first</option>
           <option value="createdAt:asc">Oldest first</option>
@@ -326,29 +394,122 @@ export function TaskCommentsSection({
         </div>
       ) : (
         <ul className="space-y-3">
-          {comments.map((comment) => (
-            <li
-              key={comment.id}
-              className="rounded-lg border border-slate-200 bg-slate-50 p-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-900">
-                    {comment.user.name}
-                  </span>
-                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
-                    {comment.user.role}
-                  </span>
+          {comments.map((comment) => {
+            const isEditingThis = editingCommentId === comment.id;
+            const isConfirmingDelete = confirmDeleteId === comment.id;
+
+            return (
+              <li
+                key={comment.id}
+                className="rounded-lg border border-indigo-100 bg-indigo-50/35 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-semibold text-indigo-700">
+                      {comment.user.name.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="font-semibold text-slate-900">
+                      {comment.user.name}
+                    </span>
+                    <span className="rounded bg-indigo-100/80 px-1.5 py-0.5 text-[10px] font-medium text-indigo-800">
+                      {comment.user.role}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <time dateTime={comment.createdAt}>
+                      {new Date(comment.createdAt).toLocaleString()}
+                    </time>
+                    {canManageComment(comment) && !isEditingThis && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setListError(null);
+                            setFeedback(null);
+                            setConfirmDeleteId(null);
+                            setEditingCommentId(comment.id);
+                            setEditingContent(comment.content);
+                          }}
+                          className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Edit
+                        </button>
+                        {isConfirmingDelete ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isDeletingComment}
+                              onClick={() =>
+                                void handleDeleteComment(comment.id)
+                              }
+                              className="rounded bg-rose-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-rose-700 disabled:opacity-50"
+                            >
+                              {isDeletingComment ? 'Deleting...' : 'Confirm'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isDeletingComment}
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(comment.id)}
+                            className="rounded border border-rose-200 bg-white px-2 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-50"
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <time dateTime={comment.createdAt}>
-                  {new Date(comment.createdAt).toLocaleString()}
-                </time>
-              </div>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">
-                {comment.content}
-              </p>
-            </li>
-          ))}
+
+                {isEditingThis ? (
+                  <div className="mt-3 space-y-2">
+                    <textarea
+                      aria-label="Edit comment content"
+                      rows={2}
+                      maxLength={1000}
+                      value={editingContent}
+                      onChange={(e) => setEditingContent(e.target.value)}
+                      className="w-full rounded-md border border-indigo-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={isUpdatingComment}
+                        onClick={() => {
+                          setEditingCommentId(null);
+                          setEditingContent('');
+                        }}
+                        className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isUpdatingComment}
+                        onClick={() => void handleSaveEdit(comment.id)}
+                        className="rounded-md bg-indigo-600 px-3 py-1 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                      >
+                        {isUpdatingComment ? 'Saving...' : 'Save'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">
+                    {comment.content}
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 

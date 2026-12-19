@@ -106,13 +106,13 @@ function TaskDetailContent() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen">
         <Navbar />
         <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
           <div>
             <Link
               href="/tasks"
-              className="text-sm font-medium text-slate-600 hover:text-slate-900"
+              className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
             >
               &larr; Back to Tasks
             </Link>
@@ -137,7 +137,7 @@ function TaskDetailContent() {
             </div>
           ) : task ? (
             <>
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-xl border border-indigo-100 border-t-4 border-t-indigo-500 bg-white/95 p-6 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">

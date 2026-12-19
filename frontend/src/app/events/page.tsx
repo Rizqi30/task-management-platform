@@ -98,7 +98,7 @@ export default function EventsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen">
         <Navbar />
         <main className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:px-6">
           {!isAdmin ? (
@@ -129,7 +129,7 @@ export default function EventsPage() {
                 </button>
               </div>
 
-              <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <section className="rounded-xl border border-indigo-100 bg-white/95 p-4 shadow-sm">
                 <div className="grid gap-3 sm:grid-cols-4">
                   <input
                     type="search"
@@ -137,7 +137,7 @@ export default function EventsPage() {
                     onChange={(e) => setEventNameInput(e.target.value)}
                     placeholder="Filter eventName (e.g. task.created)"
                     aria-label="Filter by event name"
-                    className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none sm:col-span-2"
+                    className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 sm:col-span-2"
                   />
 
                   <select
@@ -147,7 +147,7 @@ export default function EventsPage() {
                       setPage(1);
                     }}
                     aria-label="Filter by source"
-                    className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                   >
                     <option value="">All Sources</option>
                     <option value="BACKEND">BACKEND</option>
@@ -161,7 +161,7 @@ export default function EventsPage() {
                       setPage(1);
                     }}
                     aria-label="Sort by timestamp"
-                    className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                   >
                     <option value="desc">Newest first</option>
                     <option value="asc">Oldest first</option>
@@ -187,9 +187,9 @@ export default function EventsPage() {
                   No events match your current filters.
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div className="overflow-x-auto rounded-xl border border-indigo-100 bg-white/95 shadow-sm">
                   <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                    <thead className="bg-indigo-50/70 text-xs font-semibold uppercase text-indigo-900">
                       <tr>
                         <th className="px-4 py-3">Timestamp</th>
                         <th className="px-4 py-3">Event</th>
@@ -200,7 +200,7 @@ export default function EventsPage() {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {events.map((evt) => (
-                        <tr key={evt._id} className="align-top">
+                        <tr key={evt._id} className="align-top transition hover:bg-indigo-50/30">
                           <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">
                             {new Date(evt.createdAt).toLocaleString()}
                           </td>
@@ -231,7 +231,7 @@ export default function EventsPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-white/95 px-4 py-3 text-xs text-slate-600 shadow-sm">
                 <div className="flex items-center gap-2">
                   <span>Total: {meta.total}</span>
                   <select

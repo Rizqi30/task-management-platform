@@ -34,6 +34,9 @@ describe('CommentsService', () => {
       create: AsyncMock;
       findMany: AsyncMock;
       count: AsyncMock;
+      findUnique: AsyncMock;
+      update: AsyncMock;
+      delete: AsyncMock;
     };
     $transaction: jest.Mock<(queries: Promise<unknown>[]) => Promise<unknown[]>>;
   };
@@ -49,6 +52,9 @@ describe('CommentsService', () => {
         create: asyncMock(),
         findMany: asyncMock(),
         count: asyncMock(),
+        findUnique: asyncMock(),
+        update: asyncMock(),
+        delete: asyncMock(),
       },
       $transaction: jest.fn(async (queries: Promise<unknown>[]) =>
         Promise.all(queries),
@@ -147,6 +153,64 @@ describe('CommentsService', () => {
       limit: 10,
       total: 1,
       totalPages: 1,
+    });
+  });
+
+  it('allows owner to update comment and tracks comment.updated', async () => {
+    prisma.comment.findUnique.mockResolvedValue({
+      id: 'c-1',
+      taskId: 'task-alice',
+      userId: alice.id,
+    });
+    prisma.comment.update.mockResolvedValue({
+      id: 'c-1',
+      taskId: 'task-alice',
+      userId: alice.id,
+      content: 'Edited content',
+    });
+
+    const updated = await service.update(
+      'c-1',
+      { content: 'Edited content' },
+      alice,
+    );
+
+    expect(updated.content).toBe('Edited content');
+    expect(eventsService.trackBackendEvent).toHaveBeenCalledWith({
+      eventName: 'comment.updated',
+      userId: alice.id,
+      properties: { commentId: 'c-1', taskId: 'task-alice' },
+    });
+  });
+
+  it('throws ForbiddenException when USER deletes another user comment', async () => {
+    prisma.comment.findUnique.mockResolvedValue({
+      id: 'c-bob',
+      taskId: 'task-alice',
+      userId: 'bob-1',
+    });
+
+    await expect(service.remove('c-bob', alice)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.comment.delete).not.toHaveBeenCalled();
+    expect(eventsService.trackBackendEvent).not.toHaveBeenCalled();
+  });
+
+  it('allows ADMIN to delete any comment and tracks comment.deleted', async () => {
+    prisma.comment.findUnique.mockResolvedValue({
+      id: 'c-bob',
+      taskId: 'task-alice',
+      userId: 'bob-1',
+    });
+    prisma.comment.delete.mockResolvedValue({ id: 'c-bob' });
+
+    const res = await service.remove('c-bob', adminUser);
+    expect(res).toEqual({ message: 'Comment deleted successfully' });
+    expect(eventsService.trackBackendEvent).toHaveBeenCalledWith({
+      eventName: 'comment.deleted',
+      userId: adminUser.id,
+      properties: { commentId: 'c-bob', taskId: 'task-alice' },
     });
   });
 });

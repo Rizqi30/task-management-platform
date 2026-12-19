@@ -5,6 +5,8 @@ export enum BackendEventName {
   TASK_UPDATED = 'task.updated',
   TASK_DELETED = 'task.deleted',
   COMMENT_CREATED = 'comment.created',
+  COMMENT_UPDATED = 'comment.updated',
+  COMMENT_DELETED = 'comment.deleted',
 }
 
 export const FRONTEND_EVENT_NAMES = [

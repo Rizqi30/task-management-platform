@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -21,15 +23,16 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CommentsService } from './comments.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { QueryCommentsDto } from './dto/query-comments.dto';
+import { UpdateCommentDto } from './dto/update-comment.dto';
 
 @ApiTags('Comments')
 @ApiCookieAuth()
-@Controller('tasks/:taskId/comments')
+@Controller()
 @UseGuards(JwtAuthGuard)
 export class CommentsController {
   constructor(private readonly commentsService: CommentsService) {}
 
-  @Post()
+  @Post('tasks/:taskId/comments')
   @ApiParam({ name: 'taskId', format: 'uuid' })
   @ApiOperation({ summary: 'Create a comment on an accessible task' })
   @ApiResponse({ status: 201, description: 'Comment created' })
@@ -46,7 +49,7 @@ export class CommentsController {
     return { comment };
   }
 
-  @Get()
+  @Get('tasks/:taskId/comments')
   @ApiParam({ name: 'taskId', format: 'uuid' })
   @ApiOperation({
     summary:
@@ -63,5 +66,37 @@ export class CommentsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.commentsService.findByTask(taskId, query, user);
+  }
+
+  @Patch('comments/:id')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({ summary: 'Update own comment (or any comment as ADMIN)' })
+  @ApiResponse({ status: 200, description: 'Comment updated' })
+  @ApiResponse({ status: 400, description: 'Validation error or invalid UUID' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({ status: 404, description: 'Comment not found' })
+  async update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateCommentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const comment = await this.commentsService.update(id, dto, user);
+    return { comment };
+  }
+
+  @Delete('comments/:id')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({ summary: 'Delete own comment (or any comment as ADMIN)' })
+  @ApiResponse({ status: 200, description: 'Comment deleted' })
+  @ApiResponse({ status: 400, description: 'Invalid UUID' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({ status: 404, description: 'Comment not found' })
+  async remove(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.commentsService.remove(id, user);
   }
 }

@@ -22,22 +22,25 @@ export function Navbar() {
   }
 
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="sticky top-0 z-30 border-b border-indigo-100 bg-white/90 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-6">
           <Link
             href="/dashboard"
-            className="text-base font-semibold text-slate-900"
+            className="flex items-center gap-2 text-base font-bold text-slate-900"
           >
-            Task Manager
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-xs font-bold text-white shadow-sm">
+              TM
+            </span>
+            <span>Task Manager</span>
           </Link>
-          <nav className="flex items-center gap-4 text-sm text-slate-600">
+          <nav className="flex items-center gap-2 text-sm text-slate-600">
             <Link
               href="/dashboard"
               className={
                 pathname === '/dashboard'
-                  ? 'font-medium text-slate-900'
-                  : 'hover:text-slate-900'
+                  ? 'rounded-md bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700'
+                  : 'rounded-md px-2.5 py-1 hover:bg-slate-100 hover:text-slate-900'
               }
             >
               Dashboard
@@ -46,8 +49,8 @@ export function Navbar() {
               href="/tasks"
               className={
                 pathname.startsWith('/tasks')
-                  ? 'font-medium text-slate-900'
-                  : 'hover:text-slate-900'
+                  ? 'rounded-md bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700'
+                  : 'rounded-md px-2.5 py-1 hover:bg-slate-100 hover:text-slate-900'
               }
             >
               Tasks
@@ -57,8 +60,8 @@ export function Navbar() {
                 href="/events"
                 className={
                   pathname.startsWith('/events')
-                    ? 'font-medium text-slate-900'
-                    : 'hover:text-slate-900'
+                    ? 'rounded-md bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700'
+                    : 'rounded-md px-2.5 py-1 hover:bg-slate-100 hover:text-slate-900'
                 }
               >
                 Event Logs

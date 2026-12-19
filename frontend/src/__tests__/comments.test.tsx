@@ -17,6 +17,8 @@ jest.mock('@/context/AuthContext', () => ({
 jest.mock('@/lib/comment-api', () => ({
   getTaskComments: jest.fn(),
   createTaskComment: jest.fn(),
+  updateTaskComment: jest.fn(),
+  deleteTaskComment: jest.fn(),
 }));
 
 const mockedUseAuth = jest.mocked(useAuth);
@@ -168,5 +170,68 @@ describe('Frontend Comment Management UI', () => {
     expect(
       await screen.findByText('Forbidden task comments'),
     ).toBeInTheDocument();
+  });
+
+  it('allows authorized user to edit and delete a comment', async () => {
+    const initialComment = {
+      id: 'c-10',
+      taskId: 'task-1',
+      userId: 'admin-1',
+      content: 'Original comment',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      user: { id: 'admin-1', name: 'Platform Admin', role: 'ADMIN' as const },
+    };
+
+    mockedCommentApi.getTaskComments
+      .mockResolvedValueOnce({
+        data: [initialComment],
+        meta: { page: 1, limit: 5, total: 1, totalPages: 1 },
+      })
+      .mockResolvedValueOnce({
+        data: [{ ...initialComment, content: 'Updated comment' }],
+        meta: { page: 1, limit: 5, total: 1, totalPages: 1 },
+      })
+      .mockResolvedValueOnce({
+        data: [],
+        meta: { page: 1, limit: 5, total: 0, totalPages: 0 },
+      });
+
+    mockedCommentApi.updateTaskComment.mockResolvedValue({
+      comment: { ...initialComment, content: 'Updated comment' },
+    });
+    mockedCommentApi.deleteTaskComment.mockResolvedValue({
+      message: 'Comment deleted successfully',
+    });
+
+    render(
+      <TaskCommentsSection
+        taskId="task-1"
+        taskCreator={{ id: 'alice-1', name: 'Alice Pratama' }}
+      />,
+    );
+
+    expect(await screen.findByText('Original comment')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Edit comment content'), {
+      target: { value: 'Updated comment' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(mockedCommentApi.updateTaskComment).toHaveBeenCalledWith('c-10', {
+        content: 'Updated comment',
+      });
+    });
+    expect(await screen.findByText('Updated comment')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => {
+      expect(mockedCommentApi.deleteTaskComment).toHaveBeenCalledWith('c-10');
+    });
+    expect(await screen.findByText('No comments yet')).toBeInTheDocument();
   });
 });

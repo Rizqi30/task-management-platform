@@ -6,6 +6,7 @@ import { BackendEventName } from '../events/events.constants';
 import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
+import { UpdateCommentDto } from './dto/update-comment.dto';
 import {
   CommentSortField,
   CommentSortOrder,
@@ -145,5 +146,60 @@ export class CommentsService {
         totalPages: Math.ceil(total / limit),
       },
     };
+  }
+
+  private async findAccessibleComment(
+    id: string,
+    user: AuthenticatedUser,
+  ): Promise<{ id: string; taskId: string; userId: string }> {
+    const existing = await this.prisma.comment.findUnique({
+      where: { id },
+      select: { id: true, taskId: true, userId: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Comment not found');
+    }
+
+    assertOwnerOrAdmin(existing.userId, user, 'comment');
+    return existing;
+  }
+
+  async update(id: string, dto: UpdateCommentDto, user: AuthenticatedUser) {
+    await this.findAccessibleComment(id, user);
+
+    const updated = await this.prisma.comment.update({
+      where: { id },
+      data: { content: dto.content },
+      select: COMMENT_SELECT,
+    });
+
+    await this.eventsService.trackBackendEvent({
+      eventName: BackendEventName.COMMENT_UPDATED,
+      userId: user.id,
+      properties: {
+        commentId: updated.id,
+        taskId: updated.taskId,
+      },
+    });
+
+    return updated;
+  }
+
+  async remove(id: string, user: AuthenticatedUser) {
+    const existing = await this.findAccessibleComment(id, user);
+
+    await this.prisma.comment.delete({ where: { id } });
+
+    await this.eventsService.trackBackendEvent({
+      eventName: BackendEventName.COMMENT_DELETED,
+      userId: user.id,
+      properties: {
+        commentId: id,
+        taskId: existing.taskId,
+      },
+    });
+
+    return { message: 'Comment deleted successfully' };
   }
 }

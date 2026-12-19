@@ -6,7 +6,8 @@
 }
 
 body {
-  background-color: #f8fafc;
+  background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 48%, #f0f9ff 100%);
+  background-attachment: fixed;
   color: #0f172a;
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }

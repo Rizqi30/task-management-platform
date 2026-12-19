@@ -51,6 +51,9 @@ describe('Backend API Integration (HTTP)', () => {
       create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
       findMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
       count: jest.fn<(...args: unknown[]) => Promise<number>>(),
+      findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+      update: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+      delete: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     },
     $transaction: jest.fn(async (queries: Promise<unknown>[]) =>
       Promise.all(queries),
@@ -281,5 +284,46 @@ describe('Backend API Integration (HTTP)', () => {
 
     expect(evtRes.body.event.source).toBe(EventSource.FRONTEND);
     expect(evtRes.body.event.userId).toBe(ALICE_ID);
+  });
+
+  it('enforces comment ownership on PATCH /comments/:id and DELETE /comments/:id', async () => {
+    const aliceCookies = await loginAs('alice@taskplatform.local');
+    const adminCookies = await loginAs('admin@taskplatform.local');
+    const COMMENT_ID = '55555555-5555-4555-8555-555555555555';
+
+    mockPrisma.comment.findUnique.mockResolvedValue({
+      id: COMMENT_ID,
+      taskId: ALICE_TASK_ID,
+      userId: '99999999-9999-4999-8999-999999999999',
+    });
+
+    await request(app.getHttpServer())
+      .patch(`/comments/${COMMENT_ID}`)
+      .set('Cookie', aliceCookies)
+      .send({ content: 'Cannot edit others comment' })
+      .expect(403);
+
+    mockPrisma.comment.update.mockResolvedValue({
+      id: COMMENT_ID,
+      taskId: ALICE_TASK_ID,
+      userId: '99999999-9999-4999-8999-999999999999',
+      content: 'Admin moderated',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      user: { id: '99999999-9999-4999-8999-999999999999', name: 'Bob', role: Role.USER },
+    });
+
+    await request(app.getHttpServer())
+      .patch(`/comments/${COMMENT_ID}`)
+      .set('Cookie', adminCookies)
+      .send({ content: 'Admin moderated' })
+      .expect(200);
+
+    mockPrisma.comment.delete.mockResolvedValue({ id: COMMENT_ID });
+
+    await request(app.getHttpServer())
+      .delete(`/comments/${COMMENT_ID}`)
+      .set('Cookie', adminCookies)
+      .expect(200);
   });
 });

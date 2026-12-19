@@ -13,9 +13,9 @@ A role-aware task management platform featuring relational task/comment persiste
   - `USER`: Create tasks, view/edit/delete own tasks, and read/create comments on accessible tasks.
   - `ADMIN`: View/manage all tasks and comments, list users (`/auth/users`), and inspect MongoDB event logs (`/events` and UI `/events`).
 - **Task Management**: Full CRUD (`POST`, `GET`, `PATCH`, `DELETE`), offset pagination (`max limit = 50`), title/description search, status/priority filtering, and allowlist sorting.
-- **Comment Management**: Create and list comments per task (`POST/GET /tasks/:taskId/comments`) with pagination (`max limit = 50`), content search, author (`userId`) filtering, and allowlist sorting.
+- **Comment Management**: Create, list, edit, and delete comments (`POST/GET /tasks/:taskId/comments`, `PATCH/DELETE /comments/:id`) with ownership & `ADMIN` enforcement, pagination (`max limit = 50`), content search, author (`userId`) filtering, and allowlist sorting.
 - **Event Tracking (MongoDB)**:
-  - Backend business events (`user.registered`, `user.login`, `task.created`, `task.updated`, `task.deleted`, `comment.created`) recorded only after business mutations succeed (`source: BACKEND`).
+  - Backend business events (`user.registered`, `user.login`, `task.created`, `task.updated`, `task.deleted`, `comment.created`, `comment.updated`, `comment.deleted`) recorded only after business mutations succeed (`source: BACKEND`).
   - Frontend interaction events (`page.viewed`, `task.viewed`, `task.searched`, `task.filtered`) validated at `POST /events` with `source: FRONTEND` forced server-side and `userId` derived from JWT context.
 
 ## 3. Tech Stack
@@ -174,6 +174,5 @@ npm run build
 
 - **Two Databases Without Distributed 2PC**: PostgreSQL and MongoDB do not share distributed transactions. Backend business events are written *after* Prisma succeeds and wrapped in `try/catch` so temporary telemetry errors do not roll back or fail committed user actions.
 - **HttpOnly Cookie + Origin/Sec-Fetch-Site CSRF Check**: Keeps JWT inaccessible to `document.cookie` while remaining lightweight across `localhost:3000` and `localhost:3001` (`SameSite=Lax`). If frontend and backend are later deployed on completely separate top-level domains (`SameSite=None`), a double-submit CSRF token should be added.
-- **Optional Comment Edit/Delete Not Implemented**: `PATCH /comments/:id` and `DELETE /comments/:id` were intentionally left out to keep scope focused on core requirements (create, list, pagination, content search, author filter, sorting). Neither backend nor UI fakes these actions.
 - **Search via Case-Insensitive `contains`**: Uses PostgreSQL `ILIKE` via Prisma for simplicity on small-to-medium datasets; large-scale workloads would benefit from PostgreSQL `pg_trgm` or full-text search indexes.
 - **No Caching or Real-time Subscriptions**: Redis/WebSockets were intentionally omitted to avoid overengineering within the assessment scope.
