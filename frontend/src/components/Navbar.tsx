@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -31,8 +32,25 @@ export function Navbar() {
             Task Manager
           </Link>
           <nav className="flex items-center gap-4 text-sm text-slate-600">
-            <Link href="/dashboard" className="hover:text-slate-900">
+            <Link
+              href="/dashboard"
+              className={
+                pathname === '/dashboard'
+                  ? 'font-medium text-slate-900'
+                  : 'hover:text-slate-900'
+              }
+            >
               Dashboard
+            </Link>
+            <Link
+              href="/tasks"
+              className={
+                pathname.startsWith('/tasks')
+                  ? 'font-medium text-slate-900'
+                  : 'hover:text-slate-900'
+              }
+            >
+              Tasks
             </Link>
           </nav>
         </div>

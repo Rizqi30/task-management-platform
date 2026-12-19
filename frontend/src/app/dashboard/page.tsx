@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Navbar } from '@/components/Navbar';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { useAuth } from '@/context/AuthContext';
@@ -48,9 +49,18 @@ export default function DashboardPage() {
                 Workspace Modules
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                Task management, comment threads, and interaction tracking will
-                be connected here in Step 11 and Step 12.
+                {user?.role === 'ADMIN'
+                  ? 'Manage all platform tasks and inspect task activity.'
+                  : 'Create, search, filter, and manage your own tasks.'}
               </p>
+              <div className="mt-4">
+                <Link
+                  href="/tasks"
+                  className="inline-flex rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+                >
+                  Open Task Board
+                </Link>
+              </div>
             </div>
           </section>
         </main>
