@@ -92,4 +92,55 @@ describe('EventsService', () => {
       ),
     ).rejects.toThrow(BadRequestException);
   });
+
+    it('lists events with filters, ascending time sort, and pagination metadata', async () => {
+    const mockEvents = [
+      {
+        _id: 'evt-1',
+        eventName: 'task.created',
+        userId: alice.id,
+        source: EventSource.BACKEND,
+        createdAt: new Date(),
+      },
+    ];
+    const execMock = jest
+      .fn<() => Promise<unknown[]>>()
+      .mockResolvedValue(mockEvents);
+    const leanMock = jest.fn().mockReturnValue({ exec: execMock });
+    const limitMock = jest.fn().mockReturnValue({ lean: leanMock });
+    const skipMock = jest.fn().mockReturnValue({ limit: limitMock });
+    const sortMock = jest.fn().mockReturnValue({ skip: skipMock });
+
+    eventModel.find.mockReturnValue({ sort: sortMock });
+    eventModel.countDocuments.mockReturnValue({
+      exec: jest.fn<() => Promise<number>>().mockResolvedValue(1),
+    });
+
+    const result = await service.findAll({
+      page: 1,
+      limit: 10,
+      eventName: 'task.created',
+      source: EventSource.BACKEND,
+      userId: alice.id,
+      sortOrder: 'asc',
+    });
+
+    expect(eventModel.find).toHaveBeenCalledWith({
+      eventName: 'task.created',
+      source: EventSource.BACKEND,
+      userId: alice.id,
+    });
+    expect(sortMock).toHaveBeenCalledWith({ createdAt: 1 });
+    expect(skipMock).toHaveBeenCalledWith(0);
+    expect(limitMock).toHaveBeenCalledWith(10);
+    expect(result).toEqual({
+      data: mockEvents,
+      meta: {
+        page: 1,
+        limit: 10,
+        total: 1,
+        totalPages: 1,
+      },
+    });
+  });
 });

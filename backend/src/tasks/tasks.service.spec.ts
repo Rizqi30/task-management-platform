@@ -5,6 +5,7 @@ import type { AuthenticatedUser } from '../auth/auth.constants';
 import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TasksService } from './tasks.service';
+import { BackendEventName } from '../events/events.constants';
 
 type AsyncMock = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
 
@@ -158,5 +159,74 @@ describe('TasksService', () => {
       where: { id: 'task-bob' },
     });
     expect(eventsService.trackBackendEvent).toHaveBeenCalledTimes(1);
+  });
+
+    it('applies search OR filter, priority filter, and allowlist sorting in findAll', async () => {
+    prisma.task.findMany.mockResolvedValue([]);
+    prisma.task.count.mockResolvedValue(0);
+
+    await service.findAll(
+      {
+        page: 1,
+        limit: 10,
+        search: 'auth',
+        priority: TaskPriority.HIGH,
+        sortBy: 'priority',
+        sortOrder: 'asc',
+      },
+      alice,
+    );
+
+    expect(prisma.task.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          createdBy: alice.id,
+          priority: TaskPriority.HIGH,
+          OR: [
+            { title: { contains: 'auth', mode: 'insensitive' } },
+            { description: { contains: 'auth', mode: 'insensitive' } },
+          ],
+        },
+        orderBy: { priority: 'asc' },
+        skip: 0,
+        take: 10,
+      }),
+    );
+  });
+
+  it('updates own task and tracks BackendEventName.TASK_UPDATED', async () => {
+    prisma.task.findUnique.mockResolvedValue({
+      id: 'task-alice',
+      createdBy: alice.id,
+    });
+    prisma.task.update.mockResolvedValue({
+      id: 'task-alice',
+      createdBy: alice.id,
+      status: TaskStatus.IN_PROGRESS,
+      priority: TaskPriority.HIGH,
+    });
+
+    const updated = await service.update(
+      'task-alice',
+      { status: TaskStatus.IN_PROGRESS },
+      alice,
+    );
+
+    expect(updated).toEqual(
+      expect.objectContaining({
+        id: 'task-alice',
+        status: TaskStatus.IN_PROGRESS,
+      }),
+    );
+    expect(eventsService.trackBackendEvent).toHaveBeenCalledWith({
+      eventName: BackendEventName.TASK_UPDATED,
+      userId: alice.id,
+      properties: {
+        taskId: 'task-alice',
+        status: TaskStatus.IN_PROGRESS,
+        priority: TaskPriority.HIGH,
+        updatedFields: ['status'],
+      },
+    });
   });
 });

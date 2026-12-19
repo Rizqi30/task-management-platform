@@ -4,6 +4,8 @@ import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AUTH_COOKIE_NAME } from './auth/auth.constants';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -34,7 +36,12 @@ async function bootstrap() {
     }
 
     const origin = req.headers.origin;
-    if (origin && !allowedOrigins.includes(origin)) {
+    const host = req.headers.host;
+    const sameOriginAllowed =
+      host !== undefined &&
+      (origin === `http://${host}` || origin === `https://${host}`);
+
+    if (origin && !allowedOrigins.includes(origin) && !sameOriginAllowed) {
       return res.status(403).json({
         statusCode: 403,
         message: 'Origin not allowed',
@@ -58,6 +65,19 @@ async function bootstrap() {
   );
 
   const port = Number(configService.get<string>('PORT') ?? 3001);
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('Task Management Platform API')
+    .setDescription(
+      'REST API for Task Management Platform using PostgreSQL (Prisma) and MongoDB event tracking (Mongoose). Authenticated endpoints require an HttpOnly JWT cookie (`access_token`).',
+    )
+    .setVersion('1.0')
+    .addCookieAuth(AUTH_COOKIE_NAME)
+    .build();
+
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('api/docs', app, swaggerDocument);
+  
   await app.listen(port);
 }
 void bootstrap();
