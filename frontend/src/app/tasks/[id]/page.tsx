@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import { deleteTask, getTaskById, updateTask } from '@/lib/tasks-api';
 import type { CreateTaskPayload, Task } from '@/types/task';
+import { TaskCommentsSection } from '@/components/TaskCommentsSection';
 
 function TaskDetailContent() {
   const { id } = useParams<{ id: string }>();
@@ -176,15 +177,13 @@ function TaskDetailContent() {
                 </dl>
               </section>
 
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="text-base font-semibold text-slate-900">
-                  Comments
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Comment list, search, author filter, and creation will be
-                  connected here in Step 12.
-                </p>
-              </section>
+              <TaskCommentsSection
+                taskId={task.id}
+                taskCreator={{
+                  id: task.creator.id,
+                  name: task.creator.name,
+                }}
+              />
             </>
           ) : null}
         </main>
