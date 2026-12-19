@@ -5,6 +5,8 @@ import {
   assertOwnerOrAdmin,
   buildTaskScopeWhere,
 } from '../auth/authorization.utils';
+import { BackendEventName } from '../events/events.constants';
+import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import {
@@ -56,10 +58,13 @@ function buildTaskOrderBy(
 
 @Injectable()
 export class TasksService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventsService: EventsService,
+  ) {}
 
   async create(dto: CreateTaskDto, user: AuthenticatedUser) {
-    return this.prisma.task.create({
+    const task = await this.prisma.task.create({
       data: {
         title: dto.title,
         description: dto.description ? dto.description : null,
@@ -69,6 +74,18 @@ export class TasksService {
       },
       select: TASK_SELECT,
     });
+
+    await this.eventsService.trackBackendEvent({
+      eventName: BackendEventName.TASK_CREATED,
+      userId: user.id,
+      properties: {
+        taskId: task.id,
+        status: task.status,
+        priority: task.priority,
+      },
+    });
+
+    return task;
   }
 
   async findAll(query: QueryTasksDto, user: AuthenticatedUser) {
@@ -147,7 +164,7 @@ export class TasksService {
 
     assertOwnerOrAdmin(existing.createdBy, user, 'task');
 
-    return this.prisma.task.update({
+    const updated = await this.prisma.task.update({
       where: { id },
       data: {
         ...(dto.title !== undefined && { title: dto.title }),
@@ -159,6 +176,19 @@ export class TasksService {
       },
       select: TASK_SELECT,
     });
+
+    await this.eventsService.trackBackendEvent({
+      eventName: BackendEventName.TASK_UPDATED,
+      userId: user.id,
+      properties: {
+        taskId: updated.id,
+        status: updated.status,
+        priority: updated.priority,
+        updatedFields: Object.keys(dto),
+      },
+    });
+
+    return updated;
   }
 
   async remove(id: string, user: AuthenticatedUser) {
@@ -174,6 +204,12 @@ export class TasksService {
     assertOwnerOrAdmin(existing.createdBy, user, 'task');
 
     await this.prisma.task.delete({ where: { id } });
+
+    await this.eventsService.trackBackendEvent({
+      eventName: BackendEventName.TASK_DELETED,
+      userId: user.id,
+      properties: { taskId: id },
+    });
 
     return { message: 'Task deleted successfully' };
   }

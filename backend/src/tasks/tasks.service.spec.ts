@@ -1,9 +1,12 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { jest } from '@jest/globals';
 import { Role, TaskPriority, TaskStatus } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/auth.constants';
+import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TasksService } from './tasks.service';
-import { jest } from '@jest/globals';
+
+type AsyncMock = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
 
 const adminUser: AuthenticatedUser = {
   id: 'admin-1',
@@ -27,36 +30,51 @@ describe('TasksService', () => {
   let service: TasksService;
   let prisma: {
     task: {
-      create: jest.Mock;
-      findMany: jest.Mock;
-      count: jest.Mock;
-      findUnique: jest.Mock;
-      update: jest.Mock;
-      delete: jest.Mock;
+      create: AsyncMock;
+      findMany: AsyncMock;
+      count: AsyncMock;
+      findUnique: AsyncMock;
+      update: AsyncMock;
+      delete: AsyncMock;
     };
-    $transaction: jest.Mock;
+    $transaction: jest.Mock<(queries: Promise<unknown>[]) => Promise<unknown[]>>;
   };
+  let eventsService: { trackBackendEvent: AsyncMock };
 
   beforeEach(() => {
+    const asyncMock = () =>
+      jest.fn<(...args: unknown[]) => Promise<unknown>>();
+
     prisma = {
       task: {
-        create: jest.fn(),
-        findMany: jest.fn(),
-        count: jest.fn(),
-        findUnique: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
+        create: asyncMock(),
+        findMany: asyncMock(),
+        count: asyncMock(),
+        findUnique: asyncMock(),
+        update: asyncMock(),
+        delete: asyncMock(),
       },
       $transaction: jest.fn(async (queries: Promise<unknown>[]) =>
         Promise.all(queries),
       ),
     };
+    eventsService = {
+      trackBackendEvent: asyncMock(),
+    };
 
-    service = new TasksService(prisma as unknown as PrismaService);
+    service = new TasksService(
+      prisma as unknown as PrismaService,
+      eventsService as unknown as EventsService,
+    );
   });
 
   it('creates task with createdBy derived from authenticated user', async () => {
-    prisma.task.create.mockResolvedValue({ id: 'task-1', createdBy: alice.id });
+    prisma.task.create.mockResolvedValue({
+      id: 'task-1',
+      createdBy: alice.id,
+      status: TaskStatus.TODO,
+      priority: TaskPriority.HIGH,
+    });
 
     await service.create(
       { title: 'New Task', priority: TaskPriority.HIGH },
@@ -72,6 +90,7 @@ describe('TasksService', () => {
         }),
       }),
     );
+    expect(eventsService.trackBackendEvent).toHaveBeenCalledTimes(1);
   });
 
   it('scopes findAll to user.id for USER role and returns pagination meta', async () => {
@@ -111,6 +130,7 @@ describe('TasksService', () => {
     await expect(service.findOne('missing-id', alice)).rejects.toThrow(
       NotFoundException,
     );
+    expect(eventsService.trackBackendEvent).not.toHaveBeenCalled();
   });
 
   it('throws ForbiddenException when USER accesses another user task', async () => {
@@ -122,6 +142,7 @@ describe('TasksService', () => {
     await expect(
       service.update('task-bob', { title: 'Hacked' }, alice),
     ).rejects.toThrow(ForbiddenException);
+    expect(eventsService.trackBackendEvent).not.toHaveBeenCalled();
   });
 
   it('allows ADMIN to delete any user task', async () => {
@@ -136,5 +157,6 @@ describe('TasksService', () => {
     expect(prisma.task.delete).toHaveBeenCalledWith({
       where: { id: 'task-bob' },
     });
+    expect(eventsService.trackBackendEvent).toHaveBeenCalledTimes(1);
   });
 });

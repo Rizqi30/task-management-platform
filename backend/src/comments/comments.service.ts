@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/auth.constants';
 import { assertOwnerOrAdmin } from '../auth/authorization.utils';
+import { BackendEventName } from '../events/events.constants';
+import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import {
@@ -44,7 +46,10 @@ function buildCommentOrderBy(
 
 @Injectable()
 export class CommentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventsService: EventsService,
+  ) {}
 
   private async assertTaskAccessible(
     taskId: string,
@@ -69,7 +74,7 @@ export class CommentsService {
   ) {
     await this.assertTaskAccessible(taskId, user);
 
-    return this.prisma.comment.create({
+    const comment = await this.prisma.comment.create({
       data: {
         taskId,
         userId: user.id,
@@ -77,6 +82,17 @@ export class CommentsService {
       },
       select: COMMENT_SELECT,
     });
+
+    await this.eventsService.trackBackendEvent({
+      eventName: BackendEventName.COMMENT_CREATED,
+      userId: user.id,
+      properties: {
+        commentId: comment.id,
+        taskId,
+      },
+    });
+
+    return comment;
   }
 
   async findByTask(

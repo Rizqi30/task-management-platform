@@ -1,9 +1,12 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { jest } from '@jest/globals';
 import { Role } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/auth.constants';
+import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommentsService } from './comments.service';
-import { jest } from '@jest/globals';
+
+type AsyncMock = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
 
 const adminUser: AuthenticatedUser = {
   id: 'admin-1',
@@ -26,29 +29,39 @@ const alice: AuthenticatedUser = {
 describe('CommentsService', () => {
   let service: CommentsService;
   let prisma: {
-    task: { findUnique: jest.Mock };
+    task: { findUnique: AsyncMock };
     comment: {
-      create: jest.Mock;
-      findMany: jest.Mock;
-      count: jest.Mock;
+      create: AsyncMock;
+      findMany: AsyncMock;
+      count: AsyncMock;
     };
-    $transaction: jest.Mock;
+    $transaction: jest.Mock<(queries: Promise<unknown>[]) => Promise<unknown[]>>;
   };
+  let eventsService: { trackBackendEvent: AsyncMock };
 
   beforeEach(() => {
+    const asyncMock = () =>
+      jest.fn<(...args: unknown[]) => Promise<unknown>>();
+
     prisma = {
-      task: { findUnique: jest.fn() },
+      task: { findUnique: asyncMock() },
       comment: {
-        create: jest.fn(),
-        findMany: jest.fn(),
-        count: jest.fn(),
+        create: asyncMock(),
+        findMany: asyncMock(),
+        count: asyncMock(),
       },
       $transaction: jest.fn(async (queries: Promise<unknown>[]) =>
         Promise.all(queries),
       ),
     };
+    eventsService = {
+      trackBackendEvent: asyncMock(),
+    };
 
-    service = new CommentsService(prisma as unknown as PrismaService);
+    service = new CommentsService(
+      prisma as unknown as PrismaService,
+      eventsService as unknown as EventsService,
+    );
   });
 
   it('throws NotFoundException when task does not exist', async () => {
@@ -57,6 +70,7 @@ describe('CommentsService', () => {
     await expect(
       service.create('missing-task', { content: 'Hello' }, alice),
     ).rejects.toThrow(NotFoundException);
+    expect(eventsService.trackBackendEvent).not.toHaveBeenCalled();
   });
 
   it('throws ForbiddenException when USER comments on another user task', async () => {
@@ -68,6 +82,7 @@ describe('CommentsService', () => {
     await expect(
       service.create('task-bob', { content: 'Unauthorized comment' }, alice),
     ).rejects.toThrow(ForbiddenException);
+    expect(eventsService.trackBackendEvent).not.toHaveBeenCalled();
   });
 
   it('creates comment with userId derived from authenticated user', async () => {
@@ -93,6 +108,7 @@ describe('CommentsService', () => {
         },
       }),
     );
+    expect(eventsService.trackBackendEvent).toHaveBeenCalledTimes(1);
   });
 
   it('lists comments with pagination, search, userId filter, and allowlist sort', async () => {

@@ -6,6 +6,8 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { BackendEventName } from '../events/events.constants';
+import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedUser, JwtPayload } from './auth.constants';
 import { LoginDto } from './dto/login.dto';
@@ -25,6 +27,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly eventsService: EventsService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthenticatedUser> {
@@ -43,7 +46,7 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
     try {
-      return await this.prisma.user.create({
+      const user = await this.prisma.user.create({
         data: {
           name,
           email,
@@ -52,6 +55,14 @@ export class AuthService {
         },
         select: USER_PUBLIC_SELECT,
       });
+
+      await this.eventsService.trackBackendEvent({
+        eventName: BackendEventName.USER_REGISTERED,
+        userId: user.id,
+        properties: { role: user.role },
+      });
+
+      return user;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -97,6 +108,12 @@ export class AuthService {
     };
 
     const accessToken = await this.jwtService.signAsync(payload);
+
+    await this.eventsService.trackBackendEvent({
+      eventName: BackendEventName.USER_LOGIN,
+      userId: user.id,
+      properties: { role: user.role },
+    });
 
     return { accessToken, user };
   }
