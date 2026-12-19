@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { LoadingCard, Spinner } from '@/components/Spinner';
 import { useAuth } from '@/context/AuthContext';
 import { usePageViewTracking } from '@/hooks/usePageViewTracking';
 import { ApiError } from '@/lib/api';
@@ -122,10 +123,12 @@ export default function EventsPage() {
                 </div>
                 <button
                   type="button"
+                  disabled={isLoading}
                   onClick={() => setReloadKey((prev) => prev + 1)}
-                  className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                 >
-                  Refresh
+                  {isLoading && <Spinner size="xs" className="text-indigo-600" />}
+                  <span>Refresh</span>
                 </button>
               </div>
 
@@ -179,9 +182,7 @@ export default function EventsPage() {
               )}
 
               {isLoading ? (
-                <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
-                  Loading event logs...
-                </div>
+                <LoadingCard label="Loading event logs..." />
               ) : events.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
                   No events match your current filters.

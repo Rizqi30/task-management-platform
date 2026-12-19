@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { Spinner } from '@/components/Spinner';
 import { useAuth } from '@/context/AuthContext';
 
 export function Navbar() {
@@ -89,9 +90,10 @@ export function Navbar() {
                 type="button"
                 onClick={() => void handleLogout()}
                 disabled={isLoggingOut}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
-                {isLoggingOut ? 'Signing out...' : 'Logout'}
+                {isLoggingOut && <Spinner size="xs" />}
+                <span>{isLoggingOut ? 'Signing out...' : 'Logout'}</span>
               </button>
             </div>
 
@@ -186,9 +188,10 @@ export function Navbar() {
               type="button"
               onClick={() => void handleLogout()}
               disabled={isLoggingOut}
-              className="shrink-0 rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              {isLoggingOut ? 'Signing out...' : 'Logout'}
+              {isLoggingOut && <Spinner size="xs" />}
+              <span>{isLoggingOut ? 'Signing out...' : 'Logout'}</span>
             </button>
           </div>
         </div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { DeleteConfirmModal } from '@/components/DeleteConfirmModal';
 import { Navbar } from '@/components/Navbar';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { LoadingCard } from '@/components/Spinner';
 import { TaskPriorityBadge, TaskStatusBadge } from '@/components/TaskBadges';
 import { TaskFormModal } from '@/components/TaskFormModal';
 import { useAuth } from '@/context/AuthContext';
@@ -347,9 +348,7 @@ export default function TasksPage() {
 
           {/* Task List */}
           {isLoading ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
-              Loading tasks...
-            </div>
+            <LoadingCard label="Loading tasks..." />
           ) : tasks.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
               <p className="text-sm font-medium text-slate-800">

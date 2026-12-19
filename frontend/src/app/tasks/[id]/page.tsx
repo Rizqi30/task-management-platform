@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { DeleteConfirmModal } from '@/components/DeleteConfirmModal';
 import { Navbar } from '@/components/Navbar';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { LoadingCard, Spinner } from '@/components/Spinner';
 import { TaskPriorityBadge, TaskStatusBadge } from '@/components/TaskBadges';
 import { TaskCommentsSection } from '@/components/TaskCommentsSection';
 import { TaskFormModal } from '@/components/TaskFormModal';
@@ -125,9 +126,7 @@ function TaskDetailContent() {
           )}
 
           {isLoading ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
-              Loading task detail...
-            </div>
+            <LoadingCard label="Loading task detail..." />
           ) : error ? (
             <div
               role="alert"
@@ -230,8 +229,11 @@ export default function TaskDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 text-sm text-slate-600">
-          Loading task...
+        <div className="flex min-h-screen items-center justify-center p-4 text-sm text-slate-600">
+          <div className="flex items-center gap-2 rounded-xl border border-indigo-100 bg-white px-5 py-3 shadow-sm">
+            <Spinner size="sm" className="text-indigo-600" />
+            <span>Loading task...</span>
+          </div>
         </div>
       }
     >

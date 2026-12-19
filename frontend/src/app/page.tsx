@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { LoadingCard } from '@/components/Spinner';
 import { useAuth } from '@/context/AuthContext';
 
 export default function HomePage() {
@@ -16,7 +17,7 @@ export default function HomePage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
-      <p className="text-sm text-slate-600">Redirecting...</p>
+      <LoadingCard label="Redirecting..." />
     </main>
   );
 }

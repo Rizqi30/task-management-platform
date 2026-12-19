@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { LoadingCard } from '@/components/Spinner';
 import { useAuth } from '@/context/AuthContext';
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -17,9 +18,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
-        <div className="rounded-lg border border-indigo-100 bg-white px-6 py-4 text-sm text-slate-600 shadow-sm">
-          Verifying session...
-        </div>
+        <LoadingCard label="Verifying session..." />
       </div>
     );
   }

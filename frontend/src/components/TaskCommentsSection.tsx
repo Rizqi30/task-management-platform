@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { Spinner } from '@/components/Spinner';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import type { CommentSortField, TaskComment } from '@/types/comment';
@@ -308,9 +309,10 @@ export function TaskCommentsSection({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700 disabled:opacity-50"
           >
-            {isSubmitting ? 'Posting...' : 'Post Comment'}
+            {isSubmitting && <Spinner size="sm" />}
+            <span>{isSubmitting ? 'Posting...' : 'Post Comment'}</span>
           </button>
         </div>
       </form>
@@ -382,9 +384,10 @@ export function TaskCommentsSection({
       )}
 
       {isLoading ? (
-        <p className="py-6 text-center text-sm text-slate-500">
-          Loading comments...
-        </p>
+        <div className="flex items-center justify-center gap-2.5 py-6 text-sm text-slate-500">
+          <Spinner size="sm" className="text-indigo-600" />
+          <span>Loading comments...</span>
+        </div>
       ) : comments.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center">
           <p className="text-sm font-medium text-slate-700">No comments yet</p>
@@ -443,9 +446,12 @@ export function TaskCommentsSection({
                               onClick={() =>
                                 void handleDeleteComment(comment.id)
                               }
-                              className="rounded bg-rose-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-rose-700 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded bg-rose-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-rose-700 disabled:opacity-50"
                             >
-                              {isDeletingComment ? 'Deleting...' : 'Confirm'}
+                              {isDeletingComment && <Spinner size="xs" />}
+                              <span>
+                                {isDeletingComment ? 'Deleting...' : 'Confirm'}
+                              </span>
                             </button>
                             <button
                               type="button"
@@ -496,9 +502,10 @@ export function TaskCommentsSection({
                         type="button"
                         disabled={isUpdatingComment}
                         onClick={() => void handleSaveEdit(comment.id)}
-                        className="rounded-md bg-indigo-600 px-3 py-1 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
                       >
-                        {isUpdatingComment ? 'Saving...' : 'Save'}
+                        {isUpdatingComment && <Spinner size="xs" />}
+                        <span>{isUpdatingComment ? 'Saving...' : 'Save'}</span>
                       </button>
                     </div>
                   </div>

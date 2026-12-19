@@ -1,5 +1,7 @@
 'use client';
 
+import { Spinner } from '@/components/Spinner';
+
 interface DeleteConfirmModalProps {
   title: string;
   isDeleting: boolean;
@@ -46,9 +48,10 @@ export function DeleteConfirmModal({
             type="button"
             onClick={() => void onConfirm()}
             disabled={isDeleting}
-            className="rounded-md bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-50"
           >
-            {isDeleting ? 'Deleting...' : 'Delete'}
+            {isDeleting && <Spinner size="sm" />}
+            <span>{isDeleting ? 'Deleting...' : 'Delete'}</span>
           </button>
         </div>
       </div>

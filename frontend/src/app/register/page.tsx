@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Spinner } from '@/components/Spinner';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import { loginRequest, registerRequest } from '@/lib/auth-api';
@@ -145,9 +146,10 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700 disabled:opacity-50"
           >
-            {isSubmitting ? 'Creating account...' : 'Register'}
+            {isSubmitting && <Spinner size="sm" />}
+            <span>{isSubmitting ? 'Creating account...' : 'Register'}</span>
           </button>
         </form>
 
