@@ -214,7 +214,7 @@ export default function TasksPage() {
   function getTaskAccentClass(status: TaskStatus): string {
     if (status === 'DONE') return 'border-l-4 border-l-emerald-500';
     if (status === 'IN_PROGRESS') return 'border-l-4 border-l-blue-500';
-    return 'border-l-4 border-l-indigo-400';
+    return 'border-l-4 border-l-slate-400';
   }
 
   return (
