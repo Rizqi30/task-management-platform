@@ -366,7 +366,7 @@ export default function TasksPage() {
                   key={task.id}
                   className={`rounded-xl border border-slate-200 ${getTaskAccentClass(task.status)} bg-white/95 p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md`}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
@@ -395,7 +395,7 @@ export default function TasksPage() {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 pt-2.5 sm:border-t-0 sm:pt-0">
                       <Link
                         href={`/tasks/${task.id}`}
                         className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
